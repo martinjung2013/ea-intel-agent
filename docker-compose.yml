@@ -1,0 +1,138 @@
+# 대외협력 인텔리전스 웹크롤링 에이전트 — 로컬/스테이징 통합 실행
+#   cp .env.example .env  (값 채우기)  →  docker compose up -d --build
+#   Web: http://localhost:8080  API: http://localhost:8000/docs  MCP: http://localhost:8765/mcp
+name: ea-intel
+
+x-app-env: &app-env
+  ENV: ${ENV:-dev}
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-ea}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-ea_intel}
+  REDIS_URL: redis://redis:6379/0
+  KAFKA_BOOTSTRAP: kafka:9092
+  EXPORT_DIR: /data/exports
+  API_KEY: ${API_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
+  LLM_EFFORT: ${LLM_EFFORT:-medium}
+  SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+  TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+  TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+  CRAWLER_ALLOWED_DOMAINS: ${CRAWLER_ALLOWED_DOMAINS:-}
+  CORS_ORIGINS: http://localhost:${WEB_PORT:-8080},http://localhost:5173
+  # 본인 확인·세션(20분 유휴 만료)
+  AUTH_REQUIRED: "true"
+  SESSION_IDLE_TTL_SEC: ${SESSION_IDLE_TTL_SEC:-1200}
+  SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+  ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+  ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+  RULE_MODE_REQUIRES_USER: "true"
+  # 실시간 하이브리드 RAG
+  EMBED_PROVIDER: ${EMBED_PROVIDER:-hashing}
+  EMBED_DIM: ${EMBED_DIM:-512}
+  VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+  DQ_MIN_QUALITY: ${DQ_MIN_QUALITY:-0.6}
+  # 공식 수치 원천(국토교통부 아파트 매매 실거래가, 공공데이터포털 디코딩 인증키)
+  DATA_GO_KR_SERVICE_KEY: ${DATA_GO_KR_SERVICE_KEY:-}
+  OFFICIAL_SYNC_DISTRICTS: ${OFFICIAL_SYNC_DISTRICTS:-}
+  OFFICIAL_MONTHS_BACK: ${OFFICIAL_MONTHS_BACK:-3}
+
+services:
+  postgres:
+    build: ./infra/postgres          # postgres:16-alpine + pgvector(하이브리드 RAG 벡터 검색)
+    image: ea-intel-postgres:local
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ea}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-ea_intel}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.9.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    volumes: [kafkadata:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      retries: 30
+
+  kafka-init:
+    image: apache/kafka:3.9.0
+    depends_on: { kafka: { condition: service_healthy } }
+    entrypoint: ["/bin/sh", "/init/create-topics.sh"]
+    volumes: [./infra/kafka/create-topics.sh:/init/create-topics.sh:ro]
+    restart: "no"
+
+  api:
+    build: ./backend
+    image: ea-intel-backend:local
+    environment: *app-env
+    volumes: [exports:/data/exports]
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      kafka-init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 10s
+      retries: 10
+
+  worker:
+    image: ea-intel-backend:local   # api와 동일 이미지 재사용
+    command: ["python", "-m", "app.worker"]
+    environment: *app-env
+    volumes: [exports:/data/exports]
+    depends_on:
+      api: { condition: service_healthy }
+    deploy:
+      replicas: 1   # 수평 확장 시 늘림(Kafka 파티션 수 이하), 스케줄러 중복은 Redis 락으로 방지
+
+  mcp:
+    build: ./mcp_server
+    image: ea-intel-mcp:local
+    environment:
+      EA_API_BASE: http://api:8000
+      EA_API_KEY: ${API_KEY:-}
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:?set MCP_AUTH_TOKEN in .env}
+      MCP_SESSION_IDLE_SEC: ${SESSION_IDLE_TTL_SEC:-1200}
+    ports: ["127.0.0.1:${MCP_PORT:-8765}:8765"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  web:
+    build: ./frontend
+    image: ea-intel-web:local
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:8080"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:
+  kafkadata:
+  exports:

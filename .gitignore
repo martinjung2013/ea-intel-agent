@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+secrets.*
+local.settings.json
+
+# python
+.venv/
+__pycache__/
+.pytest_cache/
+*.db
+exports/
+
+# node
+node_modules/
+dist/
+.ruff_cache/
+__pycache__/
+*.pyc
