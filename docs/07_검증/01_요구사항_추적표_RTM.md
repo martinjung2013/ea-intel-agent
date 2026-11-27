@@ -56,4 +56,10 @@
 | NFR-13 관측성 | — | 운영 §2 | `/health`, `/ready` | ST-02 | 충족 |
 | NFR-14 자동화 테스트 | — | 테스트 계획 | CI | 전체 | 충족 |
 
-**커버리지**: 기능 요구 39건 중 M 34건 전부 구현·테스트 연결, S 4건 구현(FR-14·15는 수동 확인), C 1건(FR-17) 2단계. NFR-17(정확성)은 전문가 골든셋 확보 후 최종 판정.
+| FR-44 공식 자료 없으면 보류 (v2.2 개정) | DEC-42 | 에이전트 §13, 아키텍처 §8 | `answer_graph.answer` official_missing 분기 | TC-52, TC-64, E2E A6 | 충족 |
+| FR-47 허용목록 fail-closed | DEC-42 | 보안 §1, 수집대상 검토 | `crawler.policy.check_target` | TC-57, TC-58, 런타임 R9 | 충족 |
+| FR-48 내부 식별자 질의 거부 | DEC-42, SUNMON T-31 | 인터페이스 §6, 보안 §1 | `rag.boundary`, `rag_routes.rag_ask` | TC-59~62, E2E A7·A8·A10 | 충족 |
+| FR-49 응답 분류·비신뢰 필드 | DEC-42, SUNMON T-30 | 인터페이스 §3·§6 | `answer_graph.answer`, MCP `ask_realestate` | TC-63, TC-65, E2E A5 | 충족 |
+| FR-50 MCP 거부 사유 전달 | DEC-42 | 인터페이스 §3 | MCP `ApiError`, `ask_realestate` | TC-66, E2E A7 | 충족 |
+| NFR-21 SUNMON 상호 미호출 | DEC-42 | 아키텍처 §8 | (SUNMON) `test_rag_boundary`, `test_rag_boundary_live` | SUNMON U·S 4건, Live 2건 | 충족 |
+**커버리지**(v2.2 갱신 2026-11-27: FR-47~50·NFR-21 추가, FR-44 개정): 기능 요구 39건 중 M 34건 전부 구현·테스트 연결, S 4건 구현(FR-14·15는 수동 확인), C 1건(FR-17) 2단계. NFR-17(정확성)은 전문가 골든셋 확보 후 최종 판정.

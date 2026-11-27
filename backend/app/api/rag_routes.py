@@ -13,6 +13,7 @@ from app.models import AuditLog, Document, EvalItem, ImprovementRun, RagChunk, R
 from app.official import service as official_svc
 from app.official.regions import GROUPS, LAWD_CODES
 from app.rag.answer_graph import answer
+from app.rag.boundary import REJECT_MESSAGE, internal_identifier_kind
 from app.rag.config_service import get_active, promote
 from app.rag.evaluation import evaluate, generate_items
 from app.rag.indexer import assess_and_index
@@ -41,6 +42,12 @@ class FeedbackIn(BaseModel):
 # ---------- 활용: 하이브리드 RAG 질의 ----------
 @rag_router.post("/rag/ask")
 async def rag_ask(body: AskIn, db: AsyncSession = DB, p: Principal = Depends(require_principal)):
+    # 내부 식별자가 든 질문은 저장·검색·LLM 전송 전에 거부한다(DEC-42 B2). 원문은 응답·로그에 남기지 않는다.
+    kind = internal_identifier_kind(body.question) or internal_identifier_kind(body.region or "")
+    if kind:
+        db.add(AuditLog(actor=p.name, action="rag.ask.rejected", target="-", detail={"reason": kind}))
+        await db.commit()
+        raise HTTPException(422, REJECT_MESSAGE)
     cfg = await get_active()
     topic = body.topic or None
     r = await answer(body.question, cfg.params, topic=topic, region=body.region)

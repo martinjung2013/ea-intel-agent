@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from app.agent.llm import structured
 from app.official.service import SOURCE_URL, answer_sentence, evidence_text, format_won, parse_question, stats_for
+from app.rag.boundary import DATA_CLASSIFICATION, UNTRUSTED_FIELDS
 from app.rag.facts import extract_facts, numbers_in
 from app.rag.retriever import SYNONYMS, Hit, hybrid_search, tokens
 
@@ -262,10 +263,12 @@ async def answer(question: str, params: dict, topic: str | None = None, region: 
     conf = 0.0 if ABSTAIN in st.get("answer", "") else round(
         min(1.0, (st.get("support") or 0) * (st.get("relevance") or 0) * (0.5 + min(top * 30, 0.5))), 3)
     text = st.get("answer", "")
-    if st.get("official_missing") and ABSTAIN not in text:
-        # 가격 질문인데 공식 자료가 없으면 기사 수치임을 밝히고 신뢰도를 낮춘다
-        text += f"\n※ {st['official_missing']}의 공식 실거래 자료가 아직 없어 기사 수치를 근거로 답했습니다."
-        conf = round(conf * 0.5, 3)
+    if st.get("official_missing"):
+        # 가격 질문인데 공식 자료가 없으면 기사 수치로 답하지 않고 보류한다(수치는 공식 원천만, DEC-42 결정 2).
+        # 근거 후보(citations)는 그대로 돌려줘 사용자가 직접 확인하게 한다.
+        text = (f"제공된 자료로는 {ABSTAIN}. {st['official_missing']}의 공식 실거래 자료가 아직 없어 "
+                "기사 수치로는 가격을 답하지 않습니다.")
+        conf = 0.0
     return {
         "answer": text,
         "official_used": bool(st.get("official")),
@@ -274,10 +277,12 @@ async def answer(question: str, params: dict, topic: str | None = None, region: 
         "confidence": conf,
         "attempts": st.get("attempt", 1),
         "relevance": round(st.get("relevance") or 0.0, 3),
-        "abstained": ABSTAIN in st.get("answer", ""),
+        "abstained": ABSTAIN in text,
         "citations": [{"n": i, "document_id": h.document_id, "title": h.title, "url": h.url,
                        "snippet": h.text[:240], "score": round(h.score, 5),
                        "collected_at": h.collected_at.isoformat() if h.collected_at else None,
                        "quality": h.quality} for i, h in enumerate(hits, 1)],
         "latency_ms": int((time.perf_counter() - t0) * 1000),
+        "data_classification": DATA_CLASSIFICATION,
+        "untrusted_fields": list(UNTRUSTED_FIELDS),
     }

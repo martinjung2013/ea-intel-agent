@@ -14,6 +14,7 @@ os.environ.update({
     "REDIS_URL": "", "KAFKA_BOOTSTRAP": "", "ANTHROPIC_API_KEY": "", "API_KEY": "",
     "CRAWLER_MIN_INTERVAL_SEC": "0", "CRAWLER_RESPECT_ROBOTS": "true",
     "CRAWLER_BLOCK_PRIVATE_IPS": "false",  # 픽스처 서버가 127.0.0.1이므로 테스트에서만 해제
+    "CRAWLER_ALLOWED_DOMAINS": "127.0.0.1",  # 허용목록이 비면 수집 거부(DEC-42) — 픽스처 서버만 허용
     # 테스트 전용 계정(임시 SQLite에만 존재, 실제 비밀 아님)
     "AUTH_REQUIRED": "true", "ADMIN_USERNAME": "admin", "ADMIN_PASSWORD": "test-only-Passw0rd!",
 })

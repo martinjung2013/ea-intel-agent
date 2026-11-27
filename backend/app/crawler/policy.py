@@ -41,7 +41,9 @@ async def check_target(url: str) -> None:
     if parsed.scheme not in ("http", "https"):
         raise CrawlPolicyError(f"지원하지 않는 스킴입니다: {parsed.scheme}")
     host = (parsed.hostname or "").lower()
-    if s.allowed_domains and not any(host == d or host.endswith("." + d) for d in s.allowed_domains):
+    if not s.allowed_domains:  # 허용목록이 비면 수집 거부(fail-closed, DEC-42 결정 2)
+        raise CrawlPolicyError("허용 도메인(CRAWLER_ALLOWED_DOMAINS)이 설정되지 않아 수집할 수 없습니다")
+    if not any(host == d or host.endswith("." + d) for d in s.allowed_domains):
         raise CrawlPolicyError(f"허용되지 않은 도메인입니다: {host}")
     if s.crawler_block_private_ips:
         if host not in _private_cache:

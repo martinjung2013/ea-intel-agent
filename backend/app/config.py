@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     crawler_min_interval_sec: float = 2.0  # 도메인별 최소 요청 간격
     crawler_max_pages: int = 20
     crawler_timeout_ms: int = 30000
-    crawler_allowed_domains: str = ""  # 콤마 구분, 비어 있으면 전체 허용
+    crawler_allowed_domains: str = ""  # 콤마 구분, 비어 있으면 수집 거부(fail-closed, DEC-42)
     export_dir: str = "./exports"
 
     # 알림 채널 (선택)
