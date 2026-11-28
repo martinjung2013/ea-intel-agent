@@ -4,8 +4,8 @@ import UseCaseCard from '../src/components/UseCaseCard.vue'
 import SentimentBar from '../src/components/SentimentBar.vue'
 import { USE_CASE_ORDER, USE_CASES } from '../src/constants'
 
-describe('UseCaseCard — 원본 Use Case 문서와 동일한 UI', () => {
-  it('원본 HTML의 카드 순서·클래스·태그를 유지한다', () => {
+describe('UseCaseCard — Use Case 정의(순서·태그)', () => {
+  it('Use Case 정의 순서·분류·태그를 그대로 표시한다', () => {
     expect(USE_CASE_ORDER.map((c) => USE_CASES[c].cls)).toEqual(['policy', 'risk', 'stakeholder', ''])
     const w = mount(UseCaseCard, { props: { code: 'POLICY' }, global: { stubs: { RouterLink: RouterLinkStub } } })
     expect(w.find('h2').text()).toBe('1. 실시간 정책 및 규제 모니터링')

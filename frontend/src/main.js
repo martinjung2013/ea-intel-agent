@@ -7,7 +7,7 @@ import './styles.css'
 
 const routes = [
   { path: '/login', component: () => import('./views/LoginView.vue'), meta: { title: '로그인', public: true } },
-  { path: '/', component: () => import('./views/DashboardView.vue'), meta: { title: 'Use Case 대시보드' } },
+  { path: '/', component: () => import('./views/DashboardView.vue'), meta: { title: '홈' } },
   { path: '/rag', component: () => import('./views/RagView.vue'), meta: { title: '부동산 RAG 질의' } },
   { path: '/quality', component: () => import('./views/QualityView.vue'), meta: { title: '데이터 품질' } },
   { path: '/improve', component: () => import('./views/ImproveView.vue'), meta: { title: '평가·재귀 개선' } },
@@ -27,7 +27,7 @@ router.beforeEach(async (to) => {
   if (!session.user && !(await loadMe())) return { path: '/login', query: { next: to.fullPath } }
   return true
 })
-router.afterEach((to) => { document.title = `${to.meta.title} · 대외협력 인텔리전스` })
+router.afterEach((to) => { document.title = `${to.meta.title} · EA Intelligence` })
 
 async function toLogin(reason) {
   if (router.currentRoute.value.meta.public) return

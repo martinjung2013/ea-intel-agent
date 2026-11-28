@@ -57,7 +57,7 @@ import { api, safeUrl } from '../api'
 import { SENTIMENT_LABEL, TOPICS, USE_CASE_ORDER, USE_CASES } from '../constants'
 
 const route = useRoute()
-const f = reactive({ q: '', use_case: route.query.use_case || '', sentiment: '', min_impact: 0, job_id: route.query.job_id || '', topic: route.query.topic || '' })
+const f = reactive({ q: route.query.q || '', use_case: route.query.use_case || '', sentiment: '', min_impact: 0, job_id: route.query.job_id || '', topic: route.query.topic || '' })
 const items = ref([])
 const total = ref(0)
 const offset = ref(0)
