@@ -52,7 +52,7 @@
 | NFR-08 robots·레이트리밋 | — | 법적검토 §2 | `policy.py` | TC-11, TC-17 | 충족 |
 | NFR-09 비밀 관리 | — | 보안 §2 | `.gitignore`, `.env.example`, gitleaks | CI | 충족 |
 | NFR-10 감사 로그 | — | 데이터 §3 | `audit_logs` | TC-14, ST-06 | 충족 |
-| NFR-11 원본 UI 계승 | U | UI §1 | `styles.css`, `constants.js` | TC-19, ST-08 | 충족 |
+| NFR-11 콘솔형 레이아웃(v2.4 개정) | 사용자 결정 2026-11-29 | UI §7 | `App.vue`, `components/AppHeader·SideNav·HeroBanner·LinkCard·Icon.vue`, `nav.js`, `styles.css` | `tests/layout.spec.js` 7건, E2E W1~W3, 화면 확인(홈·품질·RAG) | 충족 |
 | NFR-13 관측성 | — | 운영 §2 | `/health`, `/ready` | ST-02 | 충족 |
 | NFR-14 자동화 테스트 | — | 테스트 계획 | CI | 전체 | 충족 |
 
