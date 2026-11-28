@@ -23,6 +23,7 @@ from app.infra.bus import (
     TOPIC_IMPROVE_REQUESTED,
     TOPIC_OFFICIAL_SYNC,
     get_bus,
+    kafka_client_kwargs,
 )
 from app.infra.cache import get_cache
 from app.models import Source
@@ -42,7 +43,7 @@ async def consume(stop: asyncio.Event) -> None:
 
     s = get_settings()
     consumer = AIOKafkaConsumer(
-        *HANDLERS, bootstrap_servers=s.kafka_bootstrap, group_id=s.kafka_group_id, enable_auto_commit=False,
+        *HANDLERS, **kafka_client_kwargs(s), group_id=s.kafka_group_id, enable_auto_commit=False,
         auto_offset_reset="earliest", value_deserializer=lambda b: json.loads(b.decode("utf-8")),
         max_poll_interval_ms=1_800_000,  # 장시간 크롤링 고려
     )

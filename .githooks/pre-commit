@@ -1,0 +1,12 @@
+#!/bin/sh
+# ea-intel pre-commit 하네스 (DEC-43). 설치: git config core.hooksPath .githooks
+# 흐름: 스테이징 파일 시크릿 검사 → 흐름 주석 규칙(새 누락 금지·baseline 축소만) → 배포 이력 스키마 → 하네스 시험(주석 제거·이력·허용목록·배포 E2E 계약)
+set -e
+PY=backend/.venv/Scripts/python.exe
+[ -x "$PY" ] || PY=python3
+export PYTHONUTF8=1
+git diff --cached --name-only -z --diff-filter=ACMR | xargs -0 -r "$PY" -I tools/secret_scan.py
+"$PY" -I tools/flow_doc_check.py
+"$PY" -I tools/deploy_history.py verify
+cd backend && "../$PY" -m pytest -q -p no:cacheprovider tests/test_harness_tools.py tests/test_deploy_history.py \
+  tests/test_allowlist_default.py tests/test_azure_readiness.py tests/test_rag_boundary.py

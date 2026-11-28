@@ -12,13 +12,15 @@ server {
   client_max_body_size 1m;
 
   location /api/ {
-    proxy_pass http://api:8000;
-    proxy_set_header Host $host;
+    proxy_pass ${API_UPSTREAM};
+    # Host는 업스트림 이름으로 보낸다: Azure Container Apps 내부 라우팅이 Host로 앱을 찾는다(DEC-43)
+    proxy_set_header Host $proxy_host;
+    proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
     # 내부망 전용 배포 시 API_KEY를 nginx에서 주입하는 방식은 지양: SSO 게이트웨이(OIDC) 뒤에 배치 권장
     proxy_read_timeout 300s;
   }
-  location = /health { proxy_pass http://api:8000/health; }
+  location = /health { proxy_pass ${API_UPSTREAM}/health; }
   location / { try_files $uri $uri/ /index.html; }
 }
