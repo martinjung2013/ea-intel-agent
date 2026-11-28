@@ -119,6 +119,8 @@ async def resolve_principal(request: Request, x_api_key: str | None, background:
             return Principal("user", data["username"], data["role"])
     if s.api_key and x_api_key and hmac.compare_digest(x_api_key, s.api_key):
         return Principal("service", "api-key", "service")
+    if s.api_key_readonly and x_api_key and hmac.compare_digest(x_api_key, s.api_key_readonly):
+        return Principal("service", "api-key-ro", "viewer")  # 챗봇 경로 읽기 전용(G-I4): 운영자·실행 API는 403
     if not s.auth_required:
         return Principal("anonymous", "anonymous", "admin")
     return None

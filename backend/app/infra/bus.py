@@ -69,6 +69,18 @@ class EventBus:
             await asyncio.gather(*list(self._tasks), return_exceptions=True)
 
 
+def kafka_client_kwargs(s) -> dict[str, Any]:
+    """Kafka 생산자·소비자 공통 연결 인자. 로컬은 PLAINTEXT, Azure Event Hubs는 SASL_SSL+PLAIN(DEC-43)."""
+    kw: dict[str, Any] = {"bootstrap_servers": s.kafka_bootstrap}
+    if s.kafka_security_protocol.upper() != "PLAINTEXT":
+        from aiokafka.helpers import create_ssl_context
+
+        kw.update(security_protocol=s.kafka_security_protocol.upper(), sasl_mechanism=s.kafka_sasl_mechanism or "PLAIN",
+                  sasl_plain_username=s.kafka_sasl_username, sasl_plain_password=s.kafka_sasl_password,
+                  ssl_context=create_ssl_context())
+    return kw
+
+
 class KafkaBus(EventBus):
     kafka = True
 
@@ -81,7 +93,7 @@ class KafkaBus(EventBus):
         from aiokafka import AIOKafkaProducer
 
         self._producer = AIOKafkaProducer(
-            bootstrap_servers=self._bootstrap,
+            **{**kafka_client_kwargs(get_settings()), "bootstrap_servers": self._bootstrap},
             value_serializer=lambda v: json.dumps(v, ensure_ascii=False, default=str).encode("utf-8"),
             key_serializer=lambda k: k.encode("utf-8") if k else None,
             acks="all",

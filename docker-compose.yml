@@ -10,6 +10,7 @@ x-app-env: &app-env
   KAFKA_BOOTSTRAP: kafka:9092
   EXPORT_DIR: /data/exports
   API_KEY: ${API_KEY:-}
+  API_KEY_READONLY: ${API_KEY_READONLY:-}  # 챗봇 경로 읽기 전용 키(G-I4), 비우면 비활성
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
   LLM_EFFORT: ${LLM_EFFORT:-medium}
@@ -90,7 +91,10 @@ services:
     restart: "no"
 
   api:
-    build: ./backend
+    build:
+      context: ./backend
+      additional_contexts: { tools: ./tools }
+      args: { BUILD_PROFILE: "${BUILD_PROFILE:-dev}" }
     image: ea-intel-backend:local
     environment: *app-env
     volumes: [exports:/data/exports]
@@ -115,7 +119,10 @@ services:
       replicas: 1   # 수평 확장 시 늘림(Kafka 파티션 수 이하), 스케줄러 중복은 Redis 락으로 방지
 
   mcp:
-    build: ./mcp_server
+    build:
+      context: ./mcp_server
+      additional_contexts: { tools: ./tools }
+      args: { BUILD_PROFILE: "${BUILD_PROFILE:-dev}" }
     image: ea-intel-mcp:local
     environment:
       EA_API_BASE: http://api:8000

@@ -1,6 +1,7 @@
 """애플리케이션 설정. 모든 값은 환경변수(.env)로 주입하며 코드에 비밀값을 두지 않는다."""
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,7 @@ class Settings(BaseSettings):
     app_name: str = "EA Intelligence Crawling Agent"
     env: str = "local"  # local | dev | prod
     api_key: str = ""  # 기계 클라이언트(MCP/Hermes)용. 비어 있으면 API 키 인증 경로 없음
+    api_key_readonly: str = ""  # 챗봇 경로(MCP) 전용 읽기 키(G-I4): 조회·질의만, 운영자 API는 403. api_key와 달라야 한다
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
 
     # 사용자 인증·세션 (본인 확인)
@@ -28,6 +30,11 @@ class Settings(BaseSettings):
     redis_url: str = ""
     kafka_bootstrap: str = ""
     kafka_group_id: str = "ea-intel-worker"
+    # Azure Event Hubs(Kafka 호환, DEC-43): SASL_SSL + PLAIN, 사용자 이름 "$ConnectionString", 비밀번호 = 연결 문자열(Key Vault)
+    kafka_security_protocol: str = "PLAINTEXT"  # PLAINTEXT | SASL_SSL
+    kafka_sasl_mechanism: str = ""
+    kafka_sasl_username: str = ""
+    kafka_sasl_password: str = ""
 
     # LLM (LangChain + Anthropic). 키가 없으면 규칙 기반 폴백으로 동작
     anthropic_api_key: str = ""
@@ -74,6 +81,14 @@ class Settings(BaseSettings):
     @property
     def allowed_domains(self) -> list[str]:
         return [d.strip().lower() for d in self.crawler_allowed_domains.split(",") if d.strip()]
+
+    @model_validator(mode="after")
+    def _check_secrets(self) -> "Settings":
+        if self.api_key_readonly and self.api_key_readonly == self.api_key:
+            raise ValueError("API_KEY_READONLY는 API_KEY와 달라야 합니다(읽기 전용 키 분리, G-I4)")
+        if self.kafka_security_protocol.upper().startswith("SASL") and not self.kafka_sasl_password:
+            raise ValueError("KAFKA_SECURITY_PROTOCOL이 SASL이면 KAFKA_SASL_PASSWORD가 필요합니다")
+        return self
 
 
 @lru_cache

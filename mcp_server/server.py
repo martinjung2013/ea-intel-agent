@@ -177,6 +177,18 @@ class BearerAuth:
 
 def build_http_app(host: str) -> Any:
     """streamable-http 앱. MCP 세션도 웹 세션과 같이 20분 유휴 시 종료."""
+    mode = os.environ.get("MCP_AUTH_MODE", "token").lower()
+    if mode == "entra":  # Azure: RFC 챗봇 관리 ID의 Entra 앱 토큰(G-I1)
+        from entra_auth import EntraAuth, EntraVerifier
+
+        tenant = os.environ.get("ENTRA_TENANT_ID", "")
+        audiences = [a.strip() for a in os.environ.get("MCP_ENTRA_AUDIENCE", "").split(",") if a.strip()]
+        if not tenant or not audiences:
+            raise SystemExit("MCP_AUTH_MODE=entra에는 ENTRA_TENANT_ID와 MCP_ENTRA_AUDIENCE가 필요합니다.")
+        app = mcp.streamable_http_app(host=host, session_idle_timeout=IDLE_TIMEOUT_SEC)
+        return EntraAuth(app, EntraVerifier(tenant, audiences, os.environ.get("MCP_REQUIRED_ROLE", "rag.read")))
+    if mode != "token":
+        raise SystemExit(f"알 수 없는 MCP_AUTH_MODE: {mode} (token | entra)")
     token = os.environ.get("MCP_AUTH_TOKEN", "")
     if not token:
         raise SystemExit("MCP_AUTH_TOKEN이 설정되지 않았습니다. HTTP 전송은 토큰 인증이 필수입니다.")
