@@ -16,7 +16,8 @@ x-app-env: &app-env
   SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
   TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
   TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
-  CRAWLER_ALLOWED_DOMAINS: ${CRAWLER_ALLOWED_DOMAINS:-}
+  # 허용 도메인 기본값(검토 근거: docs/02_분석/03_수집대상_및_법적검토.md §4). .env에 값을 넣으면 그 값이 우선한다
+  CRAWLER_ALLOWED_DOMAINS: ${CRAWLER_ALLOWED_DOMAINS:-www.korea.kr,www.molit.go.kr,www.reb.or.kr,www.fsc.go.kr,www.moef.go.kr,mofe.go.kr,www.nts.go.kr,www.mois.go.kr,quotes.toscrape.com}
   CORS_ORIGINS: http://localhost:${WEB_PORT:-8080},http://localhost:5173
   # 본인 확인·세션(20분 유휴 만료)
   AUTH_REQUIRED: "true"

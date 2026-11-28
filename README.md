@@ -33,7 +33,7 @@ docker compose up -d --build    # 포트 충돌 시: WEB_PORT=18080 docker compo
 
 ## 테스트
 ```bash
-cd backend && PYTHONUTF8=1 .venv/Scripts/python -m pytest -q     # 60 passed (브라우저·인증·보안·RAG·연동 경계 포함)
+cd backend && PYTHONUTF8=1 .venv/Scripts/python -m pytest -q     # 74 passed (브라우저·인증·보안·RAG·연동 경계·허용목록·robots 포함)
 cd mcp_server && python -m pytest -q test_mcp_tools.py              # 5 passed
 cd frontend && npm test && npm run build                            # 8 passed
 # E2E — docker compose 기동 상태에서(실제 인프라, 대역 없음)

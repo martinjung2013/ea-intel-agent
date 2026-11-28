@@ -57,7 +57,7 @@
 | NFR-14 자동화 테스트 | — | 테스트 계획 | CI | 전체 | 충족 |
 
 | FR-44 공식 자료 없으면 보류 (v2.2 개정) | DEC-42 | 에이전트 §13, 아키텍처 §8 | `answer_graph.answer` official_missing 분기 | TC-52, TC-64, E2E A6 | 충족 |
-| FR-47 허용목록 fail-closed | DEC-42 | 보안 §1, 수집대상 검토 | `crawler.policy.check_target` | TC-57, TC-58, 런타임 R9 | 충족 |
+| FR-47 허용목록 fail-closed·기본 목록·robots 준수 | DEC-42 | 보안 §1, 수집대상 검토 §4 | `crawler.policy.check_target`·`fetch_robots`·`robots_allows`, `docker-compose.yml` 기본값 | TC-57, TC-58, TC-67~80, 런타임 R9·§3.3 | 충족 |
 | FR-48 내부 식별자 질의 거부 | DEC-42, SUNMON T-31 | 인터페이스 §6, 보안 §1 | `rag.boundary`, `rag_routes.rag_ask` | TC-59~62, E2E A7·A8·A10 | 충족 |
 | FR-49 응답 분류·비신뢰 필드 | DEC-42, SUNMON T-30 | 인터페이스 §3·§6 | `answer_graph.answer`, MCP `ask_realestate` | TC-63, TC-65, E2E A5 | 충족 |
 | FR-50 MCP 거부 사유 전달 | DEC-42 | 인터페이스 §3 | MCP `ApiError`, `ask_realestate` | TC-66, E2E A7 | 충족 |
